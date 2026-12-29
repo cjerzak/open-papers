@@ -4,7 +4,9 @@
   python3 scripts/check.py          local files
   python3 scripts/check.py --site   also compare with connorjerzak.com/PDFs/
   python3 scripts/check.py --live   also request every published file from GitHub Pages
+  python3 scripts/check.py --hf     also compare every file with the Hugging Face mirror
 """
+import hashlib
 import html
 import json
 import re
@@ -15,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import build
+import publish_hf
 
 ROOT = build.ROOT
 MAX_MB = 50  # GitHub warns above 50 MiB and blocks above 100 MiB
@@ -119,11 +122,32 @@ def check_live(papers):
         return [r for r in pool.map(one, want.items()) if r]
 
 
+def check_hf(papers):
+    want = {name: text.encode("utf-8") for name, text in publish_hf.text_files(papers).items()}
+    want.update({p["pdf"]: (ROOT / p["pdf"]).read_bytes() for p in papers})
+    api = f"https://huggingface.co/api/datasets/{publish_hf.DATASET}/tree/main?recursive=true"
+    have = {f["path"]: f for f in json.loads(fetch(api)[2]) if f["type"] == "file"}
+    have.pop(".gitattributes", None)
+    errors = [f"Hugging Face: missing {n}" for n in want.keys() - have.keys()]
+    errors += [f"Hugging Face: extra {n}" for n in have.keys() - want.keys()]
+    for name in want.keys() & have.keys():
+        data, remote = want[name], have[name]
+        if "lfs" in remote:
+            same = remote["lfs"]["oid"] == hashlib.sha256(data).hexdigest()
+        else:
+            same = remote["oid"] == hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+        if not same:
+            errors.append(f"Hugging Face: differs {name}")
+    return errors
+
+
 def main():
     papers = build.load()
     errors = check_local(papers)
     if "--site" in sys.argv:
         errors += check_site(papers)
+    if "--hf" in sys.argv:
+        errors += check_hf(papers)
     if "--live" in sys.argv:
         errors += check_live(papers)
     print("\n".join(errors) if errors else f"OK: {len(papers)} papers.")

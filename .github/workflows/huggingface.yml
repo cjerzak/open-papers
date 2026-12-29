@@ -1,0 +1,47 @@
+# Mirrors this repository to https://huggingface.co/datasets/cjerzak/open-papers
+# Needs a repository secret HF_TOKEN that can write to that dataset.
+name: Update Hugging Face mirror
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: huggingface
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - name: Check for the token
+        id: token
+        run: |
+          if [ -n "$HF_TOKEN" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::HF_TOKEN is not set, so the Hugging Face mirror was not updated."
+          fi
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.found
+      - uses: actions/setup-python@v7
+        if: steps.token.outputs.found
+        with:
+          python-version: "3.13"
+      - name: Upload
+        if: steps.token.outputs.found
+        run: |
+          pip install --quiet huggingface_hub==2.8.0
+          python scripts/publish_hf.py
+      - name: Confirm that every file matches
+        if: steps.token.outputs.found
+        run: |
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          python scripts/check.py --hf

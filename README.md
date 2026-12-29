@@ -2,7 +2,7 @@
 
 Open versions of published papers (23) and preprints (13) by [Connor T. Jerzak](https://connorjerzak.com/) and co-authors.
 
-[Browse with previews](https://cjerzak.github.io/open-papers/) · [BibTeX](papers.bib) · [Catalog as JSON](papers.json) · [Research page](https://connorjerzak.com/research/)
+[Browse with previews](https://cjerzak.github.io/open-papers/) · [BibTeX](papers.bib) · [Catalog as JSON](papers.json) · [Hugging Face mirror](https://huggingface.co/datasets/cjerzak/open-papers) · [Research page](https://connorjerzak.com/research/)
 
 ## Publications
 
@@ -131,7 +131,7 @@ Set `data-layout` to `row` or `grid`, and `data-show` to `all`, `published` or `
 
 1. Put the PDF in `published/` or `preprints/`.
 2. Add or edit its entry in `papers.json`.
-3. Run `python3 scripts/build.py`, then `python3 scripts/check.py`, and push.
+3. Run `python3 scripts/build.py`, then `python3 scripts/check.py`, and push. The [Hugging Face mirror](https://huggingface.co/datasets/cjerzak/open-papers) updates itself.
 
 `https://cjerzak.github.io/open-papers/p/<id>/` always redirects to the current PDF, including after a preprint is published and its file moves.
 

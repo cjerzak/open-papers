@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://cjerzak.github.io/open-papers/"
 REPO = "https://github.com/cjerzak/open-papers"
+HF = "https://huggingface.co/datasets/cjerzak/open-papers"
 SITE = "https://connorjerzak.com/"
 SECTIONS = [("published", "Publications"), ("preprint", "Preprints")]
 THUMB_WIDTH = 440
@@ -79,6 +80,19 @@ def bibtex(paper):
 
 # ---------- README.md ----------
 
+def paper_list(papers):
+    out = []
+    for status, heading in SECTIONS:
+        out += [f"## {heading}", ""]
+        for p in (p for p in papers if p["status"] == status):
+            refs = " · ".join(f"[{k}]({v})" for k, v in links(p))
+            out.append(f"- **{p['title']}**  ")
+            out.append(f"  {', '.join(p['authors'])}. *{p['venue']}*, {p['year']}.  ")
+            out.append(f"  {refs} · {p['version']}" + (f" · {p['license']}" if p.get("license") else ""))
+        out.append("")
+    return "\n".join(out)
+
+
 def readme(papers):
     counts = {s: sum(p["status"] == s for p in papers) for s, _ in SECTIONS}
     out = [
@@ -88,17 +102,10 @@ def readme(papers):
         f"({counts['preprint']}) by [Connor T. Jerzak]({SITE}) and co-authors.",
         "",
         f"[Browse with previews]({BASE}) · [BibTeX](papers.bib) · [Catalog as JSON](papers.json) · "
-        f"[Research page]({SITE}research/)",
+        f"[Hugging Face mirror]({HF}) · [Research page]({SITE}research/)",
         "",
+        paper_list(papers),
     ]
-    for status, heading in SECTIONS:
-        out += [f"## {heading}", ""]
-        for p in (p for p in papers if p["status"] == status):
-            refs = " · ".join(f"[{k}]({v})" for k, v in links(p))
-            out.append(f"- **{p['title']}**  ")
-            out.append(f"  {', '.join(p['authors'])}. *{p['venue']}*, {p['year']}.  ")
-            out.append(f"  {refs} · {p['version']}" + (f" · {p['license']}" if p.get("license") else ""))
-        out.append("")
     out += [
         "## Show these papers on a web page",
         "",
@@ -113,7 +120,8 @@ def readme(papers):
         "",
         "1. Put the PDF in `published/` or `preprints/`.",
         "2. Add or edit its entry in `papers.json`.",
-        "3. Run `python3 scripts/build.py`, then `python3 scripts/check.py`, and push.",
+        "3. Run `python3 scripts/build.py`, then `python3 scripts/check.py`, and push. "
+        f"The [Hugging Face mirror]({HF}) updates itself.",
         "",
         f"`{BASE}p/<id>/` always redirects to the current PDF, including after a preprint is published "
         "and its file moves.",
@@ -164,7 +172,7 @@ li {{ margin: 0 0 10px; }}
 <header>
 <h1>Open Papers</h1>
 <p>Published papers and preprints by <a href="{SITE}">Connor T. Jerzak</a> and co-authors.
-<a href="papers.bib">BibTeX</a> · <a href="{REPO}">GitHub</a></p>
+<a href="papers.bib">BibTeX</a> · <a href="{REPO}">GitHub</a> · <a href="{HF}">Hugging Face</a></p>
 </header>
 <main id="open-papers" data-layout="grid">
 {static}
